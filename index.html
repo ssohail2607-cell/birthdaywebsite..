@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday! ✨</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0b0c10;
+            --card-bg: rgba(255, 255, 255, 0.04);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f0f2f5;
+            --text-muted: #a0a5b5;
+            --accent-pink: #ff2a75;
+            --accent-purple: #8a2be2;
+            --accent-cyan: #00f2fe;
+            --font-primary: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-primary);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 40px 30px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(20px) scale(0.95);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-card.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: translateY(0) scale(1);
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff, var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 12px;
+        }
+
+        h1.gradient-glow {
+            background: linear-gradient(135deg, var(--accent-pink), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(255, 42, 117, 0.3);
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 25px rgba(255, 42, 117, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        /* Timeline Gallery Styles */
+        .timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 24px;
+            text-align: left;
+        }
+
+        .timeline-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 16px;
+            border-radius: 12px;
+        }
+
+        .timeline-item h3 {
+            color: var(--accent-cyan);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .timeline-item p {
+            margin-bottom: 0;
+            font-size: 0.95rem;
+            color: var(--text-main);
+        }
+
+        /* Cake & Wish Styles */
+        .cake-container {
+            font-size: 5rem;
+            margin: 15px 0;
+            cursor: pointer;
+            display: inline-block;
+            transition: transform 0.3s ease;
+        }
+
+        .cake-container:hover {
+            transform: scale(1.1);
+        }
+
+        /* Ambient Audio Control */
+        .audio-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 10;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <button class="audio-toggle" id="audioBtn" title="Toggle Music">🎵</button>
+
+    <div class="container">
+        <!-- Step 1: Welcome -->
+        <div class="glass-card active" id="step1">
+            <h1>Hey, Someone Special ✨</h1>
+            <p>Today is all about celebrating you. I crafted a little journey just to show you how much you mean to me.</p>
+            <button class="btn" onclick="nextStep(2)">Begin Experience</button>
+        </div>
+
+        <!-- Step 2: Memory Timeline -->
+        <div class="glass-card" id="step2">
+            <h1>Moments Together 📸</h1>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <h3>The Day We Met</h3>
+                    <p>I knew right away that you were going to bring so much light into my life.</p>
+                </div>
+                <div class="timeline-item">
+                    <h3>Favorite Memory</h3>
+                    <p>All those endless conversations where time just seemed to disappear.</p>
+                </div>
+                <div class="timeline-item">
+                    <h3>Today & Beyond</h3>
+                    <p>Celebrating another year of your incredible existence and infectious smile.</p>
+                </div>
+            </div>
+            <button class="btn" onclick="nextStep(3)">Continue</button>
+        </div>
+
+        <!-- Step 3: Interactive Cake / Wish -->
+        <div class="glass-card" id="step3">
+            <h1>Make a Wish 🎂</h1>
+            <p>Tap the cake below to blow out the candles and send your wish into the universe.</p>
+            <div class="cake-container" id="cakeBtn" onclick="makeWish()">🎂</div>
+            <p id="wishHint" style="font-size: 0.85rem; opacity: 0.7; margin-bottom: 15px;">(Tap the cake!)</p>
+            <button class="btn" id="toFinalBtn" style="display: none;" onclick="nextStep(4)">Read My Note</button>
+        </div>
+
+        <!-- Step 4: Heartfelt Note -->
+        <div class="glass-card" id="step4">
+            <h1 class="gradient-glow">Happy Birthday! ❤️</h1>
+            <p>Thank you for being who you are—kind, brilliant, and utterly irreplaceable. May this year bring you all the happiness, growth, and adventures you deserve.</p>
+            <p style="font-weight: 600; color: #fff;">Here’s to another amazing year around the sun!</p>
+            <button class="btn" onclick="triggerFireworks()">Celebrate! 🎉</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. Three.js Background Simulation ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        // Particle system
+        const particleCount = 700;
+        const geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(particleCount * 3);
+        const colors = new Float32Array(particleCount * 3);
+
+        const colorOptions = [
+            new THREE.Color(0xff2a75),
+            new THREE.Color(0x8a2be2),
+            new THREE.Color(0x00f2fe)
+        ];
+
+        for(let i = 0; i < particleCount * 3; i += 3) {
+            positions[i] = (Math.random() - 0.5) * 10;
+            positions[i+1] = (Math.random() - 0.5) * 10;
+            positions[i+2] = (Math.random() - 0.5) * 10;
+
+            const color = colorOptions[Math.floor(Math.random() * colorOptions.length)];
+            colors[i] = color.r;
+            colors[i+1] = color.g;
+            colors[i+2] = color.b;
+        }
+
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const material = new THREE.PointsMaterial({
+            size: 0.035,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.7
+        });
+
+        const particles = new THREE.Points(geometry, material);
+        scene.add(particles);
+
+        camera.position.z = 3;
+
+        // Interaction state
+        let mouseX = 0, mouseY = 0;
+        document.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth - 0.5) * 0.5;
+            mouseY = (e.clientY / window.innerHeight - 0.5) * 0.5;
+        });
+
+        // Animation loop
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+
+            particles.rotation.y = elapsedTime * 0.05;
+            particles.rotation.x = elapsedTime * 0.02;
+
+            // Parallax effect
+            camera.position.x += (mouseX - camera.position.x) * 0.05;
+            camera.position.y += (-mouseY - camera.position.y) * 0.05;
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Responsive Resizing
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- 2. Interactive Step Navigation ---
+        function nextStep(stepNumber) {
+            document.querySelectorAll('.glass-card').forEach(card => card.classList.remove('active'));
+            setTimeout(() => {
+                document.getElementById(`step${stepNumber}`).classList.add('active');
+            }, 300);
+        }
+
+        // --- 3. Wish & Confetti Mechanics ---
+        let wishMade = false;
+        function makeWish() {
+            if (wishMade) return;
+            wishMade = true;
+
+            const cakeBtn = document.getElementById('cakeBtn');
+            cakeBtn.style.transform = 'scale(1.3)';
+            
+            // Blast confetti
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+
+            document.getElementById('wishHint').innerText = "✨ Wish made! ✨";
+            document.getElementById('toFinalBtn').style.display = 'inline-block';
+        }
+
+        function triggerFireworks() {
+            const count = 200;
+            const defaults = { origin: { y: 0.7 } };
+
+            function fire(particleRatio, opts) {
+                confetti(Object.assign({}, defaults, opts, {
+                    particleCount: Math.floor(count * particleRatio)
+                }));
+            }
+
+            fire(0.25, { spread: 26, startVelocity: 55 });
+            fire(0.2, { spread: 60 });
+            fire(0.35, { spread: 100, decay: 0.91, scalar: 0.8 });
+            fire(0.1, { spread: 120, startVelocity: 25, decay: 0.92, scalar: 1.2 });
+            fire(0.1, { spread: 120, startVelocity: 45 });
+        }
+
+        // --- 4. Web Audio API Ambient Sound Generator ---
+        let audioCtx, oscillator, gainNode;
+        let isPlaying = false;
+        const audioBtn = document.getElementById('audioBtn');
+
+        function initAudio() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            oscillator = audioCtx.createOscillator();
+            gainNode = audioCtx.createGain();
+
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(220, audioCtx.currentTime); // Soft A3 tone
+
+            gainNode.gain.setValueAtTime(0.01, audioCtx.currentTime);
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.start();
+        }
+
+        audioBtn.addEventListener('click', () => {
+            if (!audioCtx) initAudio();
+            
+            if (isPlaying) {
+                audioCtx.suspend();
+                audioBtn.innerText = '🎵';
+            } else {
+                audioCtx.resume();
+                audioBtn.innerText = '🔊';
+            }
+            isPlaying = !isPlaying;
+        });
+    </script>
+</body>
+</html>
